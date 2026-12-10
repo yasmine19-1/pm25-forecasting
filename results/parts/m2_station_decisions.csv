@@ -1,0 +1,13 @@
+station,n_rows,issue,decision
+CENCA1,814,"20 extremes, 7 possible data errors",kept; extremes kept; Phase 2 test without the 35 possible errors
+LOS BARRIOS,582,"12 extremes, 7 possible data errors",kept; extremes kept; Phase 2 test without the 35 possible errors
+ALCANTARILLA,2,fewer than 100 observed days,kept in development; outside the >=100-day sensitivity cohort
+Rosia Road,4,fewer than 100 observed days,kept in development; outside the >=100-day sensitivity cohort
+"C. Restoy, 51, Almeria, Spain",21,fewer than 100 observed days,kept in development; outside the >=100-day sensitivity cohort
+VALLE DE ESCOMBRERAS,53,fewer than 100 observed days,kept in development; outside the >=100-day sensitivity cohort
+Sant Andreu de la Barca,64,fewer than 100 observed days,kept in development; outside the >=100-day sensitivity cohort
+RONDA SUR,86,fewer than 100 observed days,kept in development; outside the >=100-day sensitivity cohort
+TORRENT-EL VEDAT,89,fewer than 100 observed days,kept in development; outside the >=100-day sensitivity cohort
+064F,0,all PM2.5 values <= 0,removed by the cleaning rule (not a choice); absent from the cohort
+mimiz,0,all PM2.5 values <= 0,removed by the cleaning rule (not a choice); absent from the cohort
+testcompnex,0,all PM2.5 values <= 0,removed by the cleaning rule (not a choice); absent from the cohort
