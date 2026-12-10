@@ -39,3 +39,18 @@ Pipeline([
 
 Both steps take and return DataFrames with column names. With-vs-without comparison for Phase 2: `pipe.set_params(outliers__enabled=False)`.
 Station ID, coordinates and dates must not be in `X` (ground rule 2).
+
+## Second review (revised protocol)
+
+`results/parts/m2_second_review_notes.md` compares the outlier methods and justifies the 3 x IQR choice; `results/parts/m2_station_decisions.csv` lists unusual stations with a keep/exclude decision. No code changed.
+
+## Phase 2: preprocessing ablation
+
+```bash
+python -m src.m2_ablation --model elasticnet --scheme temporal   # also: svr, xgboost; spatial
+python -m pytest tests/test_m2_ablation.py
+```
+
+`src/m2_ablation.py` compares clipping on/off, missingness indicators on/off, raw vs log1p target, and
+training with/without the 35 possible data errors, on the shared folds. Output: `results/parts/m2_ablation_<model>_<scheme>.csv`
+in the ablation.csv schema. Proposed split of Phase 2: `results/parts/m2_phase2_plan.md`.
