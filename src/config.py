@@ -45,9 +45,39 @@ TEST_END = "2025-12-31"
 #   "drop_all" removes every row of the group (no arbitrary pick)   "first" keeps the first row
 SENSOR_DAY_DUP_RULE = "drop_all"
 
-# Never model inputs (brief 5.4: station ID defines groups only; coordinates excluded)
+# Never model inputs (brief 5.4: station ID defines groups only; coordinates excluded).
+# row_id, fold, set and sensor_name come with the teacher's shared dataset (Part 2).
 TARGET = "pm25"
-NON_FEATURE_COLS = ["date", "datetime_utc", "station_id", "gee_id", "lat", "lon"]
+NON_FEATURE_COLS = ["date", "datetime_utc", "station_id", "gee_id", "lat", "lon",
+                    "row_id", "fold", "set", "sensor_name"]
+
+# ---------------------------------------------------------------------------
+# Part 2: the teacher's shared dataset and folds (Classroom archive
+# PM25_Shared_Dataset_and_Folds, 3 Dec 2026). Every group uses these files, so
+# models are compared on identical rows and folds. Never rebuild them.
+SHARED = ROOT / "data" / "shared"
+SHARED_FILE = SHARED / "shared_cleaned_dataset.csv"
+SHARED_SCHEMES = ("temporal", "spatial", "standard")
+# sha256 of the files as received; src.data checks them so everyone runs on the same copy
+SHARED_SHA256 = {
+    "shared_cleaned_dataset.csv": "fc5cd5cf1235de7bcdcef2ec06ea5513c47761f4b6b22ad2ae9a0c8cca445c58",
+    "folds_temporal.json": "648b1b71a9dcf29694c1a93fc01ca30e4fdb68f203f83f9be3e1b16e64401a78",
+    "folds_spatial.json": "3fe6ee86452174d731c1aa900f20aefdab7dfda25d9f3cbdb2c55c2db9dd0806",
+    "folds_standard.json": "4a996dc14aeeded705ed8d034be977fd92f930db6abec4c3663a5265614df45f",
+}
+
+# Brief 9.3: each group's results go to results/BXX-YY/. Replace with our code once confirmed.
+GROUP_CODE = "BXX-YY"
+GROUP_RESULTS = RESULTS / GROUP_CODE
+GROUP_PARTS = GROUP_RESULTS / "parts"
+PREDICTIONS = GROUP_RESULTS / "predictions"
+GROUP_FIGURES = GROUP_RESULTS / "figures"
+
+# Part 2 metrics: PM2.5 goes down to 0.007 ug/m3, so MAPE is only computed on days at or
+# above this level (brief 6.3 asks to explain any use or omission of MAPE).
+MAPE_MIN_PM25 = 5.0
+HIGH_PM25 = 25.0          # extra RMSE on days above this level (brief 5.1, 6.3)
+N_BOOTSTRAP = 10_000      # resamples for every bootstrap CI
 
 
 def ensure_dirs():
