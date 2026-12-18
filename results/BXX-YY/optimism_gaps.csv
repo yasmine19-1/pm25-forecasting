@@ -1,0 +1,3 @@
+model_id,component,gap_standard_minus_temporal,gap_standard_minus_spatial
+persistence,baseline,-0.020562808192272186,
+training_mean,baseline,-0.1169974707949315,-0.039369940465155295
