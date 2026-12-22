@@ -1,0 +1,6 @@
+scheme,fold,stations_tested,share_p_below_0_05_lag7,share_p_below_0_05_lag14,median_p_lag7,residual_autocorr_lag1_consecutive_days
+spatial,0,53,0.264,0.245,0.2975,-0.07
+spatial,1,54,0.296,0.241,0.3239,-0.051
+spatial,2,54,0.222,0.222,0.3542,0.016
+spatial,3,53,0.264,0.283,0.4132,-0.042
+spatial,4,53,0.302,0.302,0.3029,-0.057
