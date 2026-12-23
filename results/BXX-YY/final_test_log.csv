@@ -1,0 +1,6 @@
+utc,user,model_id,reason
+2026-12-23T21:47:43+00:00,boulouaretyasmine,sarima_bilstm,first final-test run
+2026-12-23T21:48:14+00:00,boulouaretyasmine,sarima,first final-test run
+2026-12-23T21:48:31+00:00,boulouaretyasmine,bilstm,first final-test run
+2026-12-23T21:48:53+00:00,boulouaretyasmine,persistence,first final-test run
+2026-12-23T21:49:04+00:00,boulouaretyasmine,training_mean,first final-test run

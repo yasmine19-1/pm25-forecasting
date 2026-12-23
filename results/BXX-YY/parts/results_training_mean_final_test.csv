@@ -1,0 +1,7 @@
+run_id,model_id,component,cv_scheme,fold,metric,value,n_train,n_samples,fit_time_sec,inference_time_sec,seed,config_hash
+20261223T214904-training_mean-final_test,training_mean,baseline,final_test,-1,rmse,6.921745669265286,31172,9221,9.558399324305356e-05,1.2415999663062394e-05,42,8172f7c7bca8
+20261223T214904-training_mean-final_test,training_mean,baseline,final_test,-1,mae,4.83409175104332,31172,9221,9.558399324305356e-05,1.2415999663062394e-05,42,8172f7c7bca8
+20261223T214904-training_mean-final_test,training_mean,baseline,final_test,-1,r2,-0.004497151946878608,31172,9221,9.558399324305356e-05,1.2415999663062394e-05,42,8172f7c7bca8
+20261223T214904-training_mean-final_test,training_mean,baseline,final_test,-1,mape,33.974533818767284,31172,9221,9.558399324305356e-05,1.2415999663062394e-05,42,8172f7c7bca8
+20261223T214904-training_mean-final_test,training_mean,baseline,final_test,-1,rmse_high,25.44190109779646,31172,9221,9.558399324305356e-05,1.2415999663062394e-05,42,8172f7c7bca8
+20261223T214904-training_mean-final_test,training_mean,baseline,final_test,-1,n_high,308.0,31172,9221,9.558399324305356e-05,1.2415999663062394e-05,42,8172f7c7bca8

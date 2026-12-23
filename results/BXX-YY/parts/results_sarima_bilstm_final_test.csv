@@ -1,0 +1,7 @@
+run_id,model_id,component,cv_scheme,fold,metric,value,n_train,n_samples,fit_time_sec,inference_time_sec,seed,config_hash
+20261223T214743-sarima_bilstm-final_test,sarima_bilstm,hybrid,final_test,-1,rmse,5.4475313663199145,31172,9221,17.355562125005235,0.1089851249998901,42,cd7d7c2056cc
+20261223T214743-sarima_bilstm-final_test,sarima_bilstm,hybrid,final_test,-1,mae,3.405558064518955,31172,9221,17.355562125005235,0.1089851249998901,42,cd7d7c2056cc
+20261223T214743-sarima_bilstm-final_test,sarima_bilstm,hybrid,final_test,-1,r2,0.3778187580082062,31172,9221,17.355562125005235,0.1089851249998901,42,cd7d7c2056cc
+20261223T214743-sarima_bilstm-final_test,sarima_bilstm,hybrid,final_test,-1,mape,31.490462663700818,31172,9221,17.355562125005235,0.1089851249998901,42,cd7d7c2056cc
+20261223T214743-sarima_bilstm-final_test,sarima_bilstm,hybrid,final_test,-1,rmse_high,17.833153525663814,31172,9221,17.355562125005235,0.1089851249998901,42,cd7d7c2056cc
+20261223T214743-sarima_bilstm-final_test,sarima_bilstm,hybrid,final_test,-1,n_high,308.0,31172,9221,17.355562125005235,0.1089851249998901,42,cd7d7c2056cc

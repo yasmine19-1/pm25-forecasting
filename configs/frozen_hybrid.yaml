@@ -1,0 +1,15 @@
+# G23 SARIMA-BiLSTM, frozen on 23 Dec 2026 before any final run or test.
+# Chosen by src/tune.py (Optuna TPE, seed 42, 50 trials) on inner splits of the temporal
+# training folds: rank 1, inner RMSE 7.205 (results/parts/m2_hyperparameters_temporal.csv).
+# Robustness (results/parts/m2_robustness_temporal.csv): every one-step BiLSTM change moves
+# inner RMSE by under 3%; d = 2 worsens it by 40% (the tuner's "not stable" verdict).
+order: [1, 1, 2]          # SARIMA (p, d, q), constant, no seasonal term (Member 4: s = 7 rejected)
+window: 3                 # days before t fed to the BiLSTM
+hidden_size: 128
+num_layers: 1
+dropout: 0.3
+learning_rate: 0.001
+batch_size: 64
+max_epochs: 50
+patience: 5
+early_stopping_fraction: 0.10

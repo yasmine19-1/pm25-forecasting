@@ -73,6 +73,35 @@ Outputs go to `results/<GROUP_CODE>/` (set `GROUP_CODE` in `src/config.py`):
 fold-level part files in `parts/`, per-row predictions in `predictions/` for the
 Part 3 error analysis, and figures in `figures/`.
 
+### The G23 model: SARIMA-BiLSTM (`src/hybrid.py`)
+
+prediction(t) = SARIMA(t) + BiLSTM(t), clipped at 0.
+
+- **SARIMA** (Member 4's `src/sarima.py`, unchanged): order (2,0,2) with a constant, no
+  seasonal term, coefficients estimated per station on the training rows; stations with
+  fewer than 30 training days, and held-out stations in spatial CV, get the median
+  coefficients of the training stations. Missing days stay empty (Kalman filter).
+- **BiLSTM**: learns SARIMA's error on the training rows from the past `window` days
+  (error, PM2.5, observed flag) and the inputs of day t (SARIMA forecast, weather,
+  Sentinel-5P after the Phase 1 clipping and imputation, day of year). Early stopping on
+  the last 10% of training dates.
+- **No look-ahead**: the forecast for day t uses PM2.5 from days before t only
+  (`tests/test_hybrid.py` changes every value from day t on and checks the forecast stays the same).
+- **Spatial CV**: a held-out station is new to the model (no coefficients or weights are
+  learned from it), but its own past observations are used as inputs once they exist,
+  as for a newly installed sensor. Persistence is scored the same way.
+- **Ablations**: `sarima` (SARIMA alone) and `bilstm` (BiLSTM alone, no SARIMA) use the same code.
+
+```bash
+python -m src.tune --scheme temporal                     # Optuna, 50 trials, inner splits only
+python -m src.final_run --model sarima_bilstm            # also: --model sarima, --model bilstm
+python -m src.final_run --model sarima_bilstm --final-test --unlock final-test
+```
+
+Tuning (Member 2's `src/tune.py`) scores each trial on an inner split of each temporal
+training fold (last 20% of its dates, after a 1-day gap), never on the validation folds.
+The chosen settings are frozen in `configs/frozen_hybrid.yaml`.
+
 Metric choices: RMSE is the main metric. MAE and R² are reported on all rows,
 RMSE separately on days above 25 µg/m³, and MAPE only on days with PM2.5 ≥ 5 µg/m³,
 because the observed values go down to 0.007 µg/m³. Confidence intervals are

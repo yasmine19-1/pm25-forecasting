@@ -15,7 +15,11 @@ sarima:                 # G11-G12 ranges
   s: [0]                # add 7 ONLY if Member 4's diagnostics support it
   # Member 4's top-3 AIC candidates; when non-empty the tuner chooses among them
   # instead of sampling the ranges. Example entry: {p: 1, d: 0, q: 1, P: 0, Q: 0, s: 0}
-  candidates: []
+  # Member 4's top 3 by total AIC (results/parts/m4_sarima_order_choice.md)
+  candidates:
+    - {p: 2, d: 0, q: 2, P: 0, Q: 0, s: 0}
+    - {p: 1, d: 1, q: 2, P: 0, Q: 0, s: 0}
+    - {p: 2, d: 0, q: 1, P: 0, Q: 0, s: 0}
 
 bilstm:                 # G15-G17 ranges
   hidden_size: [32, 64, 128]
