@@ -193,3 +193,9 @@ if __name__ == "__main__":
         folds = load_folds(scheme, dev)
         sizes = ", ".join(f"{len(t):,}/{len(v):,}" for t, v in folds)
         print(f"{scheme:9s} ok  train/val per fold: {sizes}")
+
+
+def load_dev_and_splits(scheme: str):
+    """Loader for src/tune.py: the development rows and the shared folds of one scheme."""
+    dev = load_dev()
+    return dev, load_folds(scheme, dev)
