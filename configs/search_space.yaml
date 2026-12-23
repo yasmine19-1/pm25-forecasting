@@ -1,0 +1,31 @@
+# Search space for G23 SARIMA-BiLSTM (brief 6.5 / 6.6). Fixed BEFORE any run.
+# Values marked "proposed" are my suggestions for the fixed settings: agree on them Saturday.
+seed: 42
+n_trials: 50            # per validation scheme (team rule 6); 30 if the flex plan is triggered
+robustness_threshold: 0.05   # stable if RMSE moves by less than 5 % (proposed)
+inner_fraction: 0.20    # last 20 % of the training fold (in time) = inner validation (proposed)
+gap_days: 1             # 1-day gap between inner train and inner validation
+
+sarima:                 # G11-G12 ranges
+  p: [0, 1, 2, 3]
+  q: [0, 1, 2, 3]
+  d: [0, 1, 2]
+  P: [0, 1, 2]
+  Q: [0, 1, 2]
+  s: [0]                # add 7 ONLY if Member 4's diagnostics support it
+  # Member 4's top-3 AIC candidates; when non-empty the tuner chooses among them
+  # instead of sampling the ranges. Example entry: {p: 1, d: 0, q: 1, P: 0, Q: 0, s: 0}
+  candidates: []
+
+bilstm:                 # G15-G17 ranges
+  hidden_size: [32, 64, 128]
+  num_layers: [1, 2, 3]
+  dropout: [0.0, 0.1, 0.2, 0.3, 0.5]
+  learning_rate: [0.0001, 0.0005, 0.001]
+
+fixed:                  # proposed
+  window: 3
+  batch_size: 64
+  max_epochs: 50
+  patience: 5
+  early_stopping_fraction: 0.10
