@@ -47,6 +47,38 @@ include saved outputs. The command writes re-executed copies to
 `data/processed/` for comparison. Pipeline smoke-test timings are printed to stdout.
 The methodology records previously observed differences in ExtraTrees scores.
 
+## Part 2: model training and evaluation
+
+Part 2 uses the teacher's shared dataset and folds, so every group is compared on
+the same rows. Unpack the Classroom archive `PM25_Shared_Dataset_and_Folds` into
+`data/shared/` (git ignores it). `src/data.py` checks the four files against the
+sha256 values in `src/config.py` before any run.
+
+```bash
+python -m src.data                 # check the shared files and print the fold sizes
+python -m src.baselines            # training mean and persistence on the three schemes
+python -m src.final_run --model <model_id>          # CV of one registered model
+python -m src.consolidate          # merge every part into the group's result files
+```
+
+| Module | Role |
+| --- | --- |
+| `src/data.py` | Loads the shared data (`load_dev`, `load_folds`, `daily_timeline`); the test period is locked |
+| `src/evaluate.py` | Metrics, bootstrap CIs, timing, run metadata, the shared results format (`run_cv`, `save_run`) |
+| `src/registry.py` | Every model the group evaluates; add new models here |
+| `src/final_run.py` | Final CV runs and the one final-test run (`--final-test --unlock final-test`, logged) |
+| `src/consolidate.py` | Writes `results.csv`, `summary.csv`, `optimism_gaps.csv`, `experiments.csv` |
+
+Outputs go to `results/<GROUP_CODE>/` (set `GROUP_CODE` in `src/config.py`):
+fold-level part files in `parts/`, per-row predictions in `predictions/` for the
+Part 3 error analysis, and figures in `figures/`.
+
+Metric choices: RMSE is the main metric. MAE and R² are reported on all rows,
+RMSE separately on days above 25 µg/m³, and MAPE only on days with PM2.5 ≥ 5 µg/m³,
+because the observed values go down to 0.007 µg/m³. Confidence intervals are
+percentile bootstraps (10,000 resamples, seed 42): over the five fold scores in
+cross-validation, and over whole days on the final test.
+
 ## Folder layout
 
 ```text
