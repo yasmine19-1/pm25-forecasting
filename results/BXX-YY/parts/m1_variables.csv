@@ -1,0 +1,19 @@
+variable,meaning,kind,dtype,n_unique
+row_id,Row position (bookkeeping),categorical,int64,31172
+date,Observation day,temporal,datetime64[us],1863
+fold,Temporal fold number,categorical,int64,6
+set,Shared split label,categorical,str,2
+gee_id,Earth Engine point id,categorical,int64,71
+lat,Latitude (degrees),spatial,float64,71
+lon,Longitude (degrees),spatial,float64,71
+temperature_celsius,"Air temperature, C",numerical,float64,22549
+pressure_mb,"Pressure, hPa",numerical,float64,22549
+wind_u,East-west wind component,numerical,float64,22539
+wind_v,North-south wind component,numerical,float64,22553
+no2,Sentinel-5P NO2 column,numerical,float64,20564
+co,Sentinel-5P CO column,numerical,float64,20553
+o3,Sentinel-5P O3 column,numerical,float64,20530
+aod,Aerosol optical depth,numerical,float64,2042
+sensor_name,Station name,categorical,str,67
+pm25,"Daily surface PM2.5, ug/m3 (target)",numerical,float64,11956
+station_id,Station series (name + id),spatial,str,71

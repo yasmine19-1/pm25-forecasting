@@ -1,0 +1,10 @@
+variable,iqr,zscore,both
+pm25,1112,149,149
+temperature_celsius,0,2,0
+pressure_mb,2239,17,17
+wind_u,1621,196,196
+wind_v,1766,561,561
+no2,1555,537,537
+co,347,153,153
+o3,1001,374,374
+aod,822,230,230
