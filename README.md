@@ -2,6 +2,15 @@
 
 Daily surface PM2.5 forecasting on the Kaggle "Air Quality - Mediterranean Basin (2016-2026)" dataset.
 
+## Part 2 deliverables (shared dataset)
+
+| What you need | Location |
+| --- | --- |
+| Technical report | [PDF](reports/PM25_Part2_Report_Group18.pdf), [Word](reports/PM25_Part2_Report_Group18.docx) |
+| Standard CSV files (brief 9.3) | [results/BXX-YY/](results/BXX-YY/): `Exploratory_Data.csv`, `Exploratory_temporal.csv`, `results.csv`, `hyperparameters.csv`, `feature_importance.csv`, `comparisons.csv`, `experiments.csv`, `ablation.csv`, `ranking_stability.csv` |
+| Consolidated copies | [results/consolidated/](results/consolidated/) |
+| Frozen model settings | [configs/frozen_hybrid.yaml](configs/frozen_hybrid.yaml) |
+
 ## Phase 1 results
 
 | What you need | Current location |
@@ -49,7 +58,7 @@ The methodology records previously observed differences in ExtraTrees scores.
 
 ## Part 2: model training and evaluation
 
-Part 2 uses the teacher's shared dataset and folds, so every group is compared on
+Part 2 uses the shared dataset and folds distributed to all groups, so every group is compared on
 the same rows. Unpack the Classroom archive `PM25_Shared_Dataset_and_Folds` into
 `data/shared/` (git ignores it). `src/data.py` checks the four files against the
 sha256 values in `src/config.py` before any run.
@@ -60,6 +69,8 @@ python -m src.baselines            # training mean and persistence on the three 
 python -m src.final_run --model <model_id>          # CV of one registered model
 python -m src.consolidate          # merge every part into the group's result files
 python -m src.fold_report          # CIs per fold, station errors and maps (spatial CV)
+python -m src.compare              # comparisons.csv, ablation.csv, error_analysis.csv, feature_importance.csv
+python -m src.standard_files       # Exploratory_*.csv, ranking_stability.csv, results/consolidated/
 ```
 
 | Module | Role |
@@ -69,6 +80,8 @@ python -m src.fold_report          # CIs per fold, station errors and maps (spat
 | `src/registry.py` | Every model the group evaluates; add new models here |
 | `src/final_run.py` | Final CV runs and the one final-test run (`--final-test --unlock final-test`, logged) |
 | `src/consolidate.py` | Writes `results.csv`, `summary.csv`, `optimism_gaps.csv`, `experiments.csv` (`stage` = cv or search; search rows hold the total tuning time) |
+| `src/compare.py` | Paired comparisons (Wilcoxon, Holm, rank-biserial, bootstrap and permutation), the ablation table, errors by level and season, importance ranking |
+| `src/standard_files.py` | Exploration files of the shared data, model-ranking stability, copies to `results/consolidated/` |
 | `src/fold_report.py` | Writes `fold_metrics_ci.csv` (RMSE, MAE, R² per fold with day-cluster bootstrap CIs) and `station_errors.csv` + `figures/station_rmse_map_<model>.png` (spatial CV) |
 
 Outputs go to `results/<GROUP_CODE>/` (set `GROUP_CODE` in `src/config.py`):
@@ -112,6 +125,8 @@ size on the same last 20% of development dates, after a 1-day gap:
 ```bash
 python -m src.m4_training_size --model sarima_bilstm     # the frozen hybrid (needs torch)
 python -m src.m4_training_size --model sarima            # SARIMA alone (quick)
+python -m src.m2_outlier_comparison --scheme temporal --params results/parts/m2_hyperparameters_temporal.csv
+python -m src.m3_inputs_check                            # parameter count, lagged inputs, permutation importance
 ```
 
 It writes `results/<GROUP_CODE>/parts/m4_training_size_<model>.csv` and a figure in
