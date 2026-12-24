@@ -180,18 +180,33 @@ def main():
     ap.add_argument("--trials", type=int, default=None)
     ap.add_argument("--max-folds", type=int, default=None)
     args = ap.parse_args()
+    import time
+    from datetime import datetime, timezone
+
+    from src import evaluate
+
+    started = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    t0 = time.perf_counter()
     space, build = load_space(), _load(args.builder)
     dev, splits = _load(args.loader)(args.scheme)
     study = run_study(build, dev, splits, space, scheme=args.scheme,
                       max_folds=args.max_folds, n_trials=args.trials)
     top = top_configs(study, space)
+    t1 = time.perf_counter()
     rob = robustness(top, build, dev, splits, space, scheme=args.scheme, max_folds=args.max_folds)
+    t2 = time.perf_counter()
     config.PARTS.mkdir(parents=True, exist_ok=True)
     rob.to_csv(config.PARTS / f"m2_robustness_{args.scheme}.csv", index=False)
     out = config.PARTS / f"m2_hyperparameters_{args.scheme}.csv"
     hyperparameter_rows(top, rob, space).to_csv(out, index=False)
     study.trials_dataframe().to_csv(config.PARTS / f"m2_optuna_trials_{args.scheme}.csv", index=False)
     print("best inner RMSE", round(top[0][1], 4), "->", out)
+    exp = evaluate.search_experiment(
+        model_id="sarima_bilstm", component="hybrid", scheme=args.scheme, started_utc=started,
+        search_time_sec=t2 - t0, n_trials=len(study.trials), trials_time_sec=t1 - t0,
+        robustness_time_sec=t2 - t1, n_folds=args.max_folds or len(splits), params=top[0][0],
+        notes="Optuna TPE, seed 42; inner splits of the training folds; time includes the robustness check")
+    print("search time", round(t2 - t0), "s ->", evaluate.save_experiment(exp, f"sarima_bilstm_{args.scheme}_search"))
 
 
 if __name__ == "__main__":

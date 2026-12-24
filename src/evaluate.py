@@ -230,7 +230,7 @@ def run_cv(make_model, dev: pd.DataFrame, scheme: str, *, model_id: str, compone
     results = pd.DataFrame(rows, columns=RESULT_COLUMNS)
     predictions = pd.concat(preds, ignore_index=True).assign(model_id=model_id, component=component,
                                                             cv_scheme=scheme, run_id=run_id)
-    experiment = dict(run_id=run_id, started_utc=started.isoformat(timespec="seconds"),
+    experiment = dict(run_id=run_id, stage="cv", started_utc=started.isoformat(timespec="seconds"),
                       model_id=model_id, component=component, cv_scheme=scheme, seed=config.SEED,
                       n_folds=len(folds), total_time_sec=round(total(), 3),
                       model_size_bytes=int(np.nanmax([s for s in sizes if s is not None]))
@@ -256,6 +256,27 @@ def save_run(results: pd.DataFrame, predictions: pd.DataFrame | None, experiment
         paths.append(cfg.PREDICTIONS / f"{name}.parquet")
         predictions.to_parquet(paths[-1], index=False)
     return paths
+
+
+def search_experiment(*, model_id: str, component: str, scheme: str, started_utc: str,
+                      search_time_sec: float, n_trials: int, trials_time_sec: float,
+                      robustness_time_sec: float, n_folds: int, params: dict, notes: str = "") -> dict:
+    """One experiments.csv row for a hyperparameter search (brief 6.3: total search time)."""
+    return dict(run_id=f"{started_utc.replace('-', '').replace(':', '')[:15]}-{model_id}-{scheme}-search",
+                stage="search", started_utc=started_utc, model_id=model_id, component=component,
+                cv_scheme=scheme, seed=config.SEED, n_folds=n_folds, total_time_sec=round(search_time_sec, 1),
+                search_time_sec=round(search_time_sec, 1), n_trials=n_trials,
+                trials_time_sec=round(trials_time_sec, 1), robustness_time_sec=round(robustness_time_sec, 1),
+                config_hash=config_hash({"model_id": model_id, **params}),
+                config_json=json.dumps(params, sort_keys=True, default=str),
+                data_sha256=config.SHARED_SHA256["shared_cleaned_dataset.csv"], notes=notes, **environment())
+
+
+def save_experiment(experiment: dict, name: str):
+    config.GROUP_PARTS.mkdir(parents=True, exist_ok=True)
+    path = config.GROUP_PARTS / f"experiments_{name}.csv"
+    pd.DataFrame([experiment]).to_csv(path, index=False, encoding="utf-8")
+    return path
 
 
 def check_results(results: pd.DataFrame) -> None:

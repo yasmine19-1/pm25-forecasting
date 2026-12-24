@@ -27,6 +27,8 @@ def consolidate(folder=None) -> dict:
     gaps = evaluate.optimism_gaps(summary)
     exp_files = sorted(parts.glob("experiments_*.csv"))
     experiments = pd.concat([pd.read_csv(f) for f in exp_files], ignore_index=True) if exp_files else pd.DataFrame()
+    if len(experiments):
+        experiments["stage"] = experiments.get("stage", pd.Series(index=experiments.index, dtype=object)).fillna("cv")
     out = config.GROUP_RESULTS
     written = {
         "results.csv": results,

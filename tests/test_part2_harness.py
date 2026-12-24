@@ -168,3 +168,52 @@ def test_daily_timeline_keeps_gaps_empty():
     assert len(tl) == 10 and tl["observed"].sum() == 8
     assert tl.loc[~tl["observed"], "pm25"].isna().all()
     assert config.TARGET == "pm25"
+
+
+# ---------------------------------------------------------------- per-fold CIs and station errors
+from src import fold_report
+
+
+def test_fold_ci_point_values_match_metrics_and_ci_is_reproducible():
+    rng = np.random.default_rng(3)
+    days = np.repeat(pd.date_range("2024-01-01", periods=60), 5)
+    y = rng.gamma(2, 5, len(days)) + 0.1
+    p = y + rng.normal(0, 3, len(days))
+    out = fold_report.fold_ci(y, p, days, n_boot=2000)
+    m = evaluate.metrics(y, p)
+    for name in ("rmse", "mae", "r2"):
+        value, lo, hi = out[name]
+        assert value == pytest.approx(m[name])
+        assert lo < value < hi
+    assert out == fold_report.fold_ci(y, p, days, n_boot=2000)
+    lo, hi = evaluate.bootstrap_metric_ci(y, p, groups=days, n_boot=2000)       # same resampling scheme
+    assert out["rmse"][1] == pytest.approx(lo, rel=0.05) and out["rmse"][2] == pytest.approx(hi, rel=0.05)
+
+
+def test_station_errors_use_spatial_folds_only():
+    preds = pd.DataFrame({
+        "model_id": "m", "cv_scheme": ["spatial"] * 4 + ["temporal"] * 2, "fold": [0, 0, 1, 1, 0, 0],
+        "station_id": ["A #1", "A #1", "B #2", "B #2", "A #1", "A #1"], "gee_id": [1, 1, 2, 2, 1, 1],
+        "lat": 40.0, "lon": 0.0, "observed": [10.0, 20, 5, 5, 10, 10], "predicted": [12.0, 16, 5, 7, 99, 99]})
+    e = fold_report.station_errors(preds).set_index("station_id")
+    assert e.loc["A #1", "rmse"] == pytest.approx(np.sqrt((4 + 16) / 2))
+    assert e.loc["A #1", "bias"] == pytest.approx(-1.0) and e.loc["B #2", "n"] == 2
+
+
+def test_search_row_is_marked_and_older_rows_default_to_cv(tmp_path, monkeypatch):
+    exp = evaluate.search_experiment(model_id="m", component="hybrid", scheme="temporal",
+                                     started_utc="2026-12-23T20:48:58+00:00", search_time_sec=100.0,
+                                     n_trials=50, trials_time_sec=60.0, robustness_time_sec=40.0,
+                                     n_folds=5, params={"a": 1})
+    assert exp["stage"] == "search" and exp["search_time_sec"] == 100.0
+    from src import consolidate
+    parts = tmp_path / "parts"
+    parts.mkdir()
+    pd.DataFrame([exp]).to_csv(parts / "experiments_m_search.csv", index=False)
+    pd.DataFrame([{"run_id": "old", "model_id": "m"}]).to_csv(parts / "experiments_m_temporal.csv", index=False)
+    row = dict.fromkeys(evaluate.RESULT_COLUMNS, 0)
+    row.update(component="baseline", cv_scheme="temporal", metric="rmse", model_id="m")
+    pd.DataFrame([row]).to_csv(parts / "results_m_temporal.csv", index=False)
+    monkeypatch.setattr(config, "GROUP_RESULTS", tmp_path)
+    written = consolidate.consolidate(parts)
+    assert sorted(written["experiments.csv"]["stage"]) == ["cv", "search"]

@@ -59,6 +59,7 @@ python -m src.data                 # check the shared files and print the fold s
 python -m src.baselines            # training mean and persistence on the three schemes
 python -m src.final_run --model <model_id>          # CV of one registered model
 python -m src.consolidate          # merge every part into the group's result files
+python -m src.fold_report          # CIs per fold, station errors and maps (spatial CV)
 ```
 
 | Module | Role |
@@ -67,7 +68,8 @@ python -m src.consolidate          # merge every part into the group's result fi
 | `src/evaluate.py` | Metrics, bootstrap CIs, timing, run metadata, the shared results format (`run_cv`, `save_run`) |
 | `src/registry.py` | Every model the group evaluates; add new models here |
 | `src/final_run.py` | Final CV runs and the one final-test run (`--final-test --unlock final-test`, logged) |
-| `src/consolidate.py` | Writes `results.csv`, `summary.csv`, `optimism_gaps.csv`, `experiments.csv` |
+| `src/consolidate.py` | Writes `results.csv`, `summary.csv`, `optimism_gaps.csv`, `experiments.csv` (`stage` = cv or search; search rows hold the total tuning time) |
+| `src/fold_report.py` | Writes `fold_metrics_ci.csv` (RMSE, MAE, R² per fold with day-cluster bootstrap CIs) and `station_errors.csv` + `figures/station_rmse_map_<model>.png` (spatial CV) |
 
 Outputs go to `results/<GROUP_CODE>/` (set `GROUP_CODE` in `src/config.py`):
 fold-level part files in `parts/`, per-row predictions in `predictions/` for the
