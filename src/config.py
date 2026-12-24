@@ -66,8 +66,8 @@ SHARED_SHA256 = {
     "folds_standard.json": "4a996dc14aeeded705ed8d034be977fd92f930db6abec4c3663a5265614df45f",
 }
 
-# Brief 9.3: each group's results go to results/BXX-YY/. Replace with our code once confirmed.
-GROUP_CODE = "BXX-YY"
+# Brief 9.3: each group's results go to results/BXX-YY/. Group 18.
+GROUP_CODE = "18"
 GROUP_RESULTS = RESULTS / GROUP_CODE
 GROUP_PARTS = GROUP_RESULTS / "parts"
 PREDICTIONS = GROUP_RESULTS / "predictions"

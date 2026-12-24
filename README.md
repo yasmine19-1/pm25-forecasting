@@ -7,7 +7,7 @@ Daily surface PM2.5 forecasting on the Kaggle "Air Quality - Mediterranean Basin
 | What you need | Location |
 | --- | --- |
 | Technical report | [PDF](reports/PM25_Part2_Report_Group18.pdf), [Word](reports/PM25_Part2_Report_Group18.docx) |
-| Standard CSV files (brief 9.3) | [results/BXX-YY/](results/BXX-YY/): `Exploratory_Data.csv`, `Exploratory_temporal.csv`, `results.csv`, `hyperparameters.csv`, `feature_importance.csv`, `comparisons.csv`, `experiments.csv`, `ablation.csv`, `ranking_stability.csv` |
+| Standard CSV files (brief 9.3) | [results/18/](results/18/): `Exploratory_Data.csv`, `Exploratory_temporal.csv`, `results.csv`, `hyperparameters.csv`, `feature_importance.csv`, `comparisons.csv`, `experiments.csv`, `ablation.csv`, `ranking_stability.csv` |
 | Consolidated copies | [results/consolidated/](results/consolidated/) |
 | Frozen model settings | [configs/frozen_hybrid.yaml](configs/frozen_hybrid.yaml) |
 
