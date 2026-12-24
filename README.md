@@ -11,6 +11,21 @@ Daily surface PM2.5 forecasting on the Kaggle "Air Quality - Mediterranean Basin
 | Consolidated copies | [results/consolidated/](results/consolidated/) |
 | Frozen model settings | [configs/frozen_hybrid.yaml](configs/frozen_hybrid.yaml) |
 
+### Where each file of the course repository template is
+
+| Template file | In this repository |
+| --- | --- |
+| `src/config.py`, `src/preprocessing.py`, `src/features.py`, `src/splits.py` | Same names |
+| `src/models.py` (all models) | [`src/registry.py`](src/registry.py) (hybrid, ablations, baselines), with [`src/hybrid.py`](src/hybrid.py), [`src/sarima.py`](src/sarima.py), [`src/baselines.py`](src/baselines.py) |
+| `src/test_evaluation.py` (RMSE, MAE, R², Wilcoxon) | [`src/evaluate.py`](src/evaluate.py) (metrics, bootstrap CIs) and [`src/compare.py`](src/compare.py) (Wilcoxon, Holm, effect sizes) |
+| `src/explainability.py` (permutation importance, stability) | [`src/m3_inputs_check.py`](src/m3_inputs_check.py) (permutation importance), [`src/standard_files.py`](src/standard_files.py) (ranking stability) |
+| `src/ablation.py` | [`src/compare.py`](src/compare.py) (`ablation.csv`), studies in `src/m2_outlier_comparison.py`, `src/m3_inputs_check.py`, `src/m4_training_size.py` |
+| `scripts/run_eda.py`, `run_training.py`, `run_evaluation.py`, `run_ablation.py` | [`scripts/`](scripts/) (add `--list` to print the commands without running them) |
+| `folds/folds_*.json` | [`folds/`](folds/) |
+| `results/*.csv` | [`results/18/`](results/18/) (shared dataset; Phase 1 files in `results/`) |
+| `figures/robustness_plot.png`, `figures/ablation_barplot.png` | [`figures/`](figures/) |
+| `reports/technical_report.pdf` | [`reports/PM25_Part2_Report_Group18.pdf`](reports/PM25_Part2_Report_Group18.pdf) |
+
 ## Phase 1 results
 
 | What you need | Current location |

@@ -14,6 +14,9 @@ Writes, in results/<GROUP_CODE>/:
                               and the agreement of the rankings (Spearman rho between folds and
                               between schemes, Kendall's W over folds)
 and copies the nine standard files to results/consolidated/ with a group_code column.
+Also draws figures/robustness_plot.png (RMSE against training-set size) and
+figures/ablation_barplot.png (RMSE change of every ablation variant), the names used in the
+course repository template.
 Reads only the shared data and saved results; nothing is refitted.
 """
 from __future__ import annotations
@@ -143,6 +146,66 @@ def ranking_stability() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+BLUE, GREY, INK = "#257de0", "#8c8c8c", "#333333"
+
+
+def _style(ax):
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.spines["left"].set_color(GREY)
+    ax.spines["bottom"].set_color(GREY)
+    ax.tick_params(colors=INK, labelsize=9)
+    ax.grid(axis="x" if ax.get_ylabel() == "" else "y", color="#e6e6e6", linewidth=0.8)
+    ax.set_axisbelow(True)
+
+
+def figures():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    out = config.ROOT / "figures"
+    fig, ax = plt.subplots(figsize=(6.4, 3.6), dpi=200)
+    for model, colour, label, xy in (("sarima", GREY, "SARIMA only", (56, 21)), ("sarima_bilstm", BLUE, "SARIMA-BiLSTM", (76, 13.5))):
+        t = pd.read_csv(config.GROUP_PARTS / f"m4_training_size_{model}.csv").sort_values("train_fraction")
+        x = 100 * t["train_fraction"]
+        ax.plot(x, t["rmse"], color=colour, linewidth=2, marker="o", markersize=5)
+        ax.text(*xy, label, fontsize=9, color=colour, va="center")
+    ax.set_xticks([10, 25, 50, 75, 100])
+    ax.set_ylim(0, None)
+    ax.set_xlim(5, 105)
+    ax.set_xlabel("Share of the training pool (%)", color=INK)
+    ax.set_ylabel("RMSE (µg/m³)", color=INK)
+    ax.set_title("RMSE on the final 20% of development dates", fontsize=10, color=INK, loc="left")
+    _style(ax)
+    fig.tight_layout()
+    fig.savefig(out / "robustness_plot.png")
+    plt.close(fig)
+
+    a = pd.read_csv(config.GROUP_RESULTS / "ablation.csv")
+    a = a[a.axis != "training_size"].copy()
+    names = {"bilstm_only": "Remove SARIMA", "sarima_only": "Remove BiLSTM", "without_clipping": "No predictor clipping",
+             "without_probable_errors": "Drop 35 possible errors", "with_lags_t-1_to_t-3": "Add lagged predictors"}
+    where = {"temporal": "temporal CV", "spatial": "spatial CV", "final_test": "independent period",
+             "temporal_inner": "inner temporal splits"}
+    a = a[a.cv_scheme != "standard"]
+    a["label"] = a.variant.map(names) + " (" + a.cv_scheme.map(where) + ")"
+    a = a.iloc[::-1]
+    fig, ax = plt.subplots(figsize=(6.4, 3.9), dpi=200)
+    y = np.arange(len(a))
+    err = np.vstack([a.delta_rmse - a.ci95_low, a.ci95_high - a.delta_rmse])
+    ax.barh(y, a.delta_rmse, color=BLUE, height=0.6, edgecolor="white", linewidth=2)
+    ok = a.ci95_low.notna().to_numpy()
+    ax.errorbar(a.delta_rmse[ok], y[ok], xerr=err[:, ok], fmt="none", ecolor=INK, elinewidth=1, capsize=3)
+    ax.axvline(0, color=GREY, linewidth=1)
+    ax.set_yticks(y, a.label, fontsize=8.5)
+    ax.set_xlabel("ΔRMSE vs reference (µg/m³), 95% CI; positive = worse", color=INK, fontsize=9)
+    fig.suptitle("Ablation of the SARIMA-BiLSTM hybrid", fontsize=10, color=INK, x=0.02, ha="left")
+    _style(ax)
+    fig.tight_layout()
+    fig.savefig(out / "ablation_barplot.png")
+    plt.close(fig)
+
+
 def main():
     dev = data.load_dev()
     out = config.GROUP_RESULTS
@@ -156,6 +219,7 @@ def main():
         f = pd.read_csv(out / name)
         f.insert(0, "group_code", config.GROUP_CODE)
         f.to_csv(cons / name, index=False, encoding="utf-8")
+    figures()
     print(rs[rs.fold == -1].round(3).to_string(index=False))
 
 
