@@ -105,6 +105,18 @@ Tuning (Member 2's `src/tune.py`) scores each trial on an inner split of each te
 training fold (last 20% of its dates, after a 1-day gap), never on the validation folds.
 The chosen settings are frozen in `configs/frozen_hybrid.yaml`.
 
+Training-size sensitivity (Member 4's `src/m4_training_size.py`) trains on the first
+10, 25, 50, 75 and 100% of the development training pool in time order and scores every
+size on the same last 20% of development dates, after a 1-day gap:
+
+```bash
+python -m src.m4_training_size --model sarima_bilstm     # the frozen hybrid (needs torch)
+python -m src.m4_training_size --model sarima            # SARIMA alone (quick)
+```
+
+It writes `results/<GROUP_CODE>/parts/m4_training_size_<model>.csv` and a figure in
+`results/<GROUP_CODE>/figures/`.
+
 Metric choices: RMSE is the main metric. MAE and R² are reported on all rows,
 RMSE separately on days above 25 µg/m³, and MAPE only on days with PM2.5 ≥ 5 µg/m³,
 because the observed values go down to 0.007 µg/m³. Confidence intervals are
