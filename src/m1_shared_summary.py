@@ -109,6 +109,84 @@ def figure(table, label, path):
     plt.close(fig)
 
 
+def md_table(table):
+    head = "| " + " | ".join(map(str, table.columns)) + " |"
+    rows = ["| " + " | ".join(map(str, r)) + " |" for r in table.itertuples(index=False)]
+    return [head, "|" + " --- |" * len(table.columns), *rows]
+
+
+def consistency(df, parts, figures, iqr, z, forest, flagged):
+    """Extra results for steps 1, 3 and 4: environment by station and time, graphs."""
+    stations = df.groupby("station_id")[VARIABLES].median()
+    mad = (stations - stations.median()).abs().median()
+    score = 0.6745 * (stations - stations.median()).abs() / mad.replace(0, np.nan)
+    month = df["date"].dt.to_period("M")
+    monthly = df.groupby(month)[VARIABLES].median()
+    # a month is compared with the same calendar month of the other years
+    calendar = monthly.index.month
+    centre = monthly.groupby(calendar).transform("median")
+    spread = (monthly - centre).abs().median()
+    enough = monthly.groupby(calendar).transform("count") >= 3
+    period = (0.6745 * (monthly - centre).abs() / spread.replace(0, np.nan)).where(enough)
+    summary, periods = [], []
+    for c in VARIABLES:
+        summary.append({"variable": c, "station_median_min": round(stations[c].min(), 6),
+                        "station_median_max": round(stations[c].max(), 6),
+                        "unusual_stations": "; ".join(score.index[score[c] > 3.5]) or "none",
+                        "unusual_months": int((period[c] > 3.5).sum())})
+        periods += [{"variable": c, "year_month": str(m), "median": monthly.loc[m, c],
+                     "usual_median": centre.loc[m, c], "robust_z": round(period.loc[m, c], 2)}
+                    for m in period.index[period[c] > 3.5]]
+    summary = pd.DataFrame(summary)
+    summary.to_csv(parts / "m1_environment_summary.csv", index=False)
+    stations.reset_index().to_csv(parts / "m1_station_medians.csv", index=False)
+    monthly.rename_axis("year_month").reset_index().to_csv(parts / "m1_monthly_medians.csv", index=False)
+    pd.DataFrame(periods, columns=["variable", "year_month", "median", "usual_median", "robust_z"]).to_csv(
+        parts / "m1_unusual_periods.csv", index=False)
+
+    def grid(draw, name, title):
+        fig, axes = plt.subplots(3, 3, figsize=(14, 10))
+        for ax, c in zip(axes.flat, VARIABLES):
+            draw(ax, c)
+            ax.set_title(c)
+        fig.suptitle(title)
+        fig.tight_layout()
+        fig.savefig(figures / name, dpi=150)
+        plt.close(fig)
+
+    grid(lambda ax, c: ax.hist(df[c].dropna(), bins=50), "m1_distributions.png", "Distributions")
+
+    def boxes(ax, c):
+        ax.boxplot([g[c].dropna() for _, g in df.groupby("station_id")], showfliers=False)
+        ax.set_xticks([])
+        ax.set_xlabel("station series")
+
+    grid(boxes, "m1_by_station.png", "Differences between stations (outliers hidden)")
+    grid(lambda ax, c: ax.plot(monthly.index.to_timestamp(), monthly[c]),
+         "m1_monthly_medians.png", "Monthly medians over time")
+
+    share = flagged.loc[z[flagged.index], "share_other_stations_high"].dropna()
+    top = pd.Series([m["year_month"] for m in periods if m["variable"] == config.TARGET], dtype=str)
+    return [
+        "", "### Environmental variables by station and over time",
+        "Methods: station medians and monthly medians; robust z-score > 3.5 between stations, and "
+        "between the same calendar month of different years (at least 3 years).",
+        "Results:", "", *md_table(summary), "",
+        "Unusual PM2.5 months: " + (", ".join(top) or "none") + ".",
+        "Graphs: m1_distributions.png, m1_by_station.png, m1_monthly_medians.png.",
+        "Interpretation: unusual stations or months differ from the rest; this alone does not show "
+        "that the measurements are wrong.",
+        "Decision: keep them, and look at them again in the error analysis.",
+        "", "### Comparison of the outlier methods on PM2.5",
+        f"Rows flagged by IQR and Isolation Forest: {int((iqr & forest).sum())}; by z-score and "
+        f"Isolation Forest: {int((z & forest).sum())}. The z-score flags are all within the IQR flags: "
+        f"{'yes' if not (z & ~iqr).any() else 'no'}.",
+        f"Context of the {len(share)} z-score extremes with other stations observed that day: "
+        f"{int((share >= 0.5).sum())} had at least half of them also high (consistent with a wider episode), "
+        f"{int((share == 0).sum())} had none (isolated, uncertain).",
+    ]
+
+
 def run(df, parts, figures):
     parts.mkdir(parents=True, exist_ok=True)
     figures.mkdir(parents=True, exist_ok=True)
@@ -192,6 +270,9 @@ def run(df, parts, figures):
         "Interpretation: stations differ in level, which makes unseen-station prediction a separate question.",
         "Decision: exclude no station or observation; keep station_id for spatial folds and error analysis only.",
     ]
+    at = lines.index("## 2. Missing values") - 1
+    lines[at:at] = ["", "Variables (also in m1_variables.csv):", "", *md_table(variables_table(df))]
+    lines += consistency(df, parts, figures, iqr, z, forest, flagged)
     (parts / "m1_shared_summary_notes.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return lines
 

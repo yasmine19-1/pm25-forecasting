@@ -28,3 +28,6 @@ def test_counts_outputs_and_input_unchanged(tmp_path):
     flagged = pd.read_csv(tmp_path / "parts/m1_pm25_flagged.csv")
     assert 400.0 in flagged["pm25"].tolist()
     assert (tmp_path / "figures/m1_missing_by_station.png").exists()
+    for name in ("distributions", "by_station", "monthly_medians"):
+        assert (tmp_path / f"figures/m1_{name}.png").exists()
+    assert len(pd.read_csv(tmp_path / "parts/m1_environment_summary.csv")) == len(m1.VARIABLES)
