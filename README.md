@@ -77,8 +77,9 @@ Part 3 error analysis, and figures in `figures/`.
 
 prediction(t) = SARIMA(t) + BiLSTM(t), clipped at 0.
 
-- **SARIMA** (Member 4's `src/sarima.py`, unchanged): order (2,0,2) with a constant, no
-  seasonal term, coefficients estimated per station on the training rows; stations with
+- **SARIMA** (Member 4's `src/sarima.py`, unchanged): order (1,1,2) with a constant, no
+  seasonal term. Member 4's AIC selection gave the top 3 orders (2,0,2), (1,1,2) and
+  (2,0,1); tuning picked (1,1,2) (`configs/frozen_hybrid.yaml`). Coefficients estimated per station on the training rows; stations with
   fewer than 30 training days, and held-out stations in spatial CV, get the median
   coefficients of the training stations. Missing days stay empty (Kalman filter).
 - **BiLSTM**: learns SARIMA's error on the training rows from the past `window` days
