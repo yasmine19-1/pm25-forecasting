@@ -66,7 +66,10 @@ def run_comparison(dev, splits, build, params, *, model_id="g23_sarima_bilstm", 
                 dev, train, val, clip=opt["clip"],
                 drop_positions=error_positions if opt["drop"] else None)
             t0 = time.perf_counter()
-            model = build(params).fit(X_tr, y_tr)
+            model = build(params)
+            if "clip" in model.get_params():          # the hybrid clips its own predictors
+                model.set_params(clip=opt["clip"])
+            model = model.fit(X_tr, y_tr)
             fit_t = time.perf_counter() - t0
             t0 = time.perf_counter()
             pred = model.predict(X_va)

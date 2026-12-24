@@ -84,8 +84,9 @@ def _fit_station(station, y, order):
 class SarimaBiLSTM(RegressorMixin, BaseEstimator):
     def __init__(self, history=None, mode="hybrid", order=(2, 0, 2), window=3, hidden_size=64,
                  num_layers=1, dropout=0.1, learning_rate=1e-3, batch_size=64, max_epochs=50,
-                 patience=5, early_stopping_fraction=0.10, n_jobs=-1, seed=config.SEED):
+                 patience=5, early_stopping_fraction=0.10, n_jobs=-1, seed=config.SEED, clip=True):
         self.history = history
+        self.clip = clip              # predictor clipping at 3 x IQR (off only for the outlier comparison)
         self.mode = mode
         self.order = order
         self.window = window
@@ -185,7 +186,7 @@ class SarimaBiLSTM(RegressorMixin, BaseEstimator):
             return self
         keys = pd.MultiIndex.from_arrays([X["station_id"].to_numpy(), X["date"].to_numpy()])
         ex = self.timeline_.exog.reindex(keys)
-        self.clipper_ = OutlierClipper().fit(ex)
+        self.clipper_ = OutlierClipper(enabled=self.clip).fit(ex)
         self.imputer_ = S5PImputer(add_indicator=True).fit(self.clipper_.transform(ex))
         ex_t = self.imputer_.transform(self.clipper_.transform(ex)).to_numpy(dtype=float)
         self.ex_mean_, self.ex_scale_ = ex_t.mean(axis=0), ex_t.std(axis=0)

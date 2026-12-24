@@ -27,7 +27,9 @@ def probable_error_positions(dev, path=ERRORS_FILE):
     ext = pd.read_csv(path)
     bad = ext.loc[ext["verdict"] == "possible data error", ["station_id", "date"]]
     keys = set(zip(bad["station_id"], pd.to_datetime(bad["date"]).dt.strftime("%Y-%m-%d")))
-    dev_keys = zip(dev["station_id"], pd.to_datetime(dev["date"]).dt.strftime("%Y-%m-%d"))
+    # the list uses station names without the " #<gee_id>" suffix of the shared dataset
+    names = dev["station_id"].astype(str).str.replace(r" #\d+$", "", regex=True)
+    dev_keys = zip(names, pd.to_datetime(dev["date"]).dt.strftime("%Y-%m-%d"))
     return np.array([i for i, k in enumerate(dev_keys) if k in keys], dtype=int)
 
 
