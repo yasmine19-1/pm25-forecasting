@@ -2,11 +2,12 @@
 
 Daily surface PM2.5 forecasting on the Kaggle "Air Quality - Mediterranean Basin (2016-2026)" dataset.
 
-## Part 2 deliverables (shared dataset)
+## Part 2 and Part 3 deliverables (shared dataset)
 
 | What you need | Location |
 | --- | --- |
-| Technical report | [PDF](reports/PM25_Part2_Report_Group18.pdf), [Word](reports/PM25_Part2_Report_Group18.docx) |
+| Technical report, current version (statistical tests extended) | [PDF](reports/PM25_Part3_Report_Group18.pdf), [Word](reports/PM25_Part3_Report_Group18.docx) |
+| Technical report, Part 2 version | [PDF](reports/PM25_Part2_Report_Group18.pdf), [Word](reports/PM25_Part2_Report_Group18.docx) |
 | Standard CSV files (brief 9.3) | [results/18/](results/18/): `Exploratory_Data.csv`, `Exploratory_temporal.csv`, `results.csv`, `hyperparameters.csv`, `feature_importance.csv`, `comparisons.csv`, `experiments.csv`, `ablation.csv`, `ranking_stability.csv` |
 | Consolidated copies | [results/consolidated/](results/consolidated/) |
 | Frozen model settings | [configs/frozen_hybrid.yaml](configs/frozen_hybrid.yaml) |
@@ -24,7 +25,7 @@ Daily surface PM2.5 forecasting on the Kaggle "Air Quality - Mediterranean Basin
 | `folds/folds_*.json` | [`folds/`](folds/) |
 | `results/*.csv` | [`results/18/`](results/18/) (shared dataset; Phase 1 files in `results/`) |
 | `figures/robustness_plot.png`, `figures/ablation_barplot.png` | [`figures/`](figures/) |
-| `reports/technical_report.pdf` | [`reports/PM25_Part2_Report_Group18.pdf`](reports/PM25_Part2_Report_Group18.pdf) |
+| `reports/technical_report.pdf` | [`reports/PM25_Part3_Report_Group18.pdf`](reports/PM25_Part3_Report_Group18.pdf) |
 
 ## Phase 1 results
 
@@ -95,7 +96,7 @@ python -m src.standard_files       # Exploratory_*.csv, ranking_stability.csv, r
 | `src/registry.py` | Every model the group evaluates; add new models here |
 | `src/final_run.py` | Final CV runs and the one final-test run (`--final-test --unlock final-test`, logged) |
 | `src/consolidate.py` | Writes `results.csv`, `summary.csv`, `optimism_gaps.csv`, `experiments.csv` (`stage` = cv or search; search rows hold the total tuning time) |
-| `src/compare.py` | Paired comparisons (Wilcoxon, Holm, rank-biserial, bootstrap and permutation), the ablation table, errors by level and season, importance ranking |
+| `src/compare.py` | Paired comparisons of all ten pairs of models on RMSE and MAE (Wilcoxon, Holm over the ten pairs, rank-biserial, bootstrap and permutation), the ablation table, errors by level and season, importance ranking |
 | `src/standard_files.py` | Exploration files of the shared data, model-ranking stability, copies to `results/consolidated/` |
 | `src/fold_report.py` | Writes `fold_metrics_ci.csv` (RMSE, MAE, R² per fold with day-cluster bootstrap CIs) and `station_errors.csv` + `figures/station_rmse_map_<model>.png` (spatial CV) |
 

@@ -5,14 +5,16 @@
 Reads only saved results (results.csv, the saved predictions and the members' part files);
 nothing is refitted and no model is chosen here. Writes, in results/<GROUP_CODE>/:
 
-    comparisons.csv          hybrid against every reference model, same folds: mean RMSE
-                             difference with a 95% bootstrap CI (10,000 resamples), folds won,
-                             exact Wilcoxon signed-rank p-value, Holm-Bonferroni correction over
-                             the four comparisons of a scheme, matched-pairs rank-biserial
-                             effect size and an exact sign-flip permutation p-value. With five
-                             folds the smallest two-sided Wilcoxon p-value is 0.0625.
-                             Rows with cv_scheme = final_test: RMSE difference on the
-                             independent period, CI from resampling whole days.
+    comparisons.csv          all ten pairs of the five models, on RMSE and MAE, same folds: mean
+                             difference (model_a - model_b) with a 95% bootstrap CI (10,000
+                             resamples), relative difference, folds won, exact Wilcoxon
+                             signed-rank p-value, Holm-Bonferroni correction over the ten pairs
+                             of a scheme and metric, matched-pairs rank-biserial effect size and
+                             exact sign-flip permutation p-value. With five folds the smallest
+                             two-sided Wilcoxon p-value is 0.0625.
+                             Rows with cv_scheme = final_test: the same differences on the
+                             independent period, CI from resampling whole days (saved
+                             predictions, no new run).
     ablation.csv             every ablation variant in one table: components (BiLSTM only,
                              SARIMA only), outlier treatment, lagged predictors, training size.
                              delta_rmse = RMSE(variant) - RMSE(reference).
@@ -34,6 +36,11 @@ from src import config, data
 
 SEED = config.SEED
 REFS = ("bilstm", "sarima", "persistence", "training_mean")
+MODELS = ("sarima_bilstm",) + REFS
+HYBRID_PAIRS = [("sarima_bilstm", m) for m in REFS]
+OTHER_PAIRS = list(itertools.combinations(REFS, 2))
+METRICS = ("rmse", "mae")
+SCHEMES = ("temporal", "spatial", "standard")
 N_BOOT = 10_000
 LEVELS = ([0, 10, 25, 50, np.inf], ["<10", "10-25", "25-50", ">50"])
 SEASON = {12: "winter", 1: "winter", 2: "winter", 3: "spring", 4: "spring", 5: "spring",
@@ -48,29 +55,25 @@ def _holm(p):
     return pd.Series(adj, index=order).reindex(p.index).to_numpy()
 
 
-def fold_comparisons(results: pd.DataFrame, rng) -> pd.DataFrame:
+def fold_comparisons(results: pd.DataFrame, rng, pairs, metric="rmse") -> pd.DataFrame:
     rows = []
-    for scheme in ("temporal", "spatial", "standard"):
-        f = results[(results.cv_scheme == scheme) & (results.metric == "rmse")].pivot_table(
+    for scheme in SCHEMES:
+        f = results[(results.cv_scheme == scheme) & (results.metric == metric)].pivot_table(
             index="fold", columns="model_id", values="value")
-        block = []
-        for m in REFS:
-            d = (f["sarima_bilstm"] - f[m]).to_numpy()
+        for a, m in pairs:
+            d = (f[a] - f[m]).to_numpy()
             rk = pd.Series(np.abs(d)).rank().to_numpy()
             boots = np.array([rng.choice(d, len(d)).mean() for _ in range(N_BOOT)])
             signs = itertools.product([1, -1], repeat=len(d))
             perm = np.mean([abs((d * np.array(s)).mean()) >= abs(d.mean()) - 1e-12 for s in signs])
-            block.append(dict(cv_scheme=scheme, model_a="sarima_bilstm", model_b=m, metric="rmse",
-                              n_folds=len(d), mean_a=f["sarima_bilstm"].mean(), mean_b=f[m].mean(),
-                              mean_diff=d.mean(), diff_ci95_low=np.percentile(boots, 2.5),
-                              diff_ci95_high=np.percentile(boots, 97.5), folds_a_better=int((d < 0).sum()),
-                              p_wilcoxon=wilcoxon(d, method="exact").pvalue,
-                              effect_rank_biserial=(rk[d > 0].sum() - rk[d < 0].sum()) / rk.sum(),
-                              p_permutation=perm))
-        b = pd.DataFrame(block)
-        b["p_holm"] = _holm(b.p_wilcoxon)
-        rows.append(b)
-    return pd.concat(rows, ignore_index=True)
+            rows.append(dict(cv_scheme=scheme, model_a=a, model_b=m, metric=metric,
+                             n_folds=len(d), mean_a=f[a].mean(), mean_b=f[m].mean(),
+                             mean_diff=d.mean(), diff_ci95_low=np.percentile(boots, 2.5),
+                             diff_ci95_high=np.percentile(boots, 97.5), folds_a_better=int((d < 0).sum()),
+                             p_wilcoxon=wilcoxon(d, method="exact").pvalue,
+                             effect_rank_biserial=(rk[d > 0].sum() - rk[d < 0].sum()) / rk.sum(),
+                             p_permutation=perm))
+    return pd.DataFrame(rows)
 
 
 def _test_predictions():
@@ -81,29 +84,54 @@ def _test_predictions():
             for m in ("sarima_bilstm",) + REFS}
 
 
-def test_comparisons(T, rng) -> pd.DataFrame:
+def test_comparisons(T, rng, pairs, metric="rmse") -> pd.DataFrame:
     h = T["sarima_bilstm"]
     days, inv = np.unique(h["date"].to_numpy(), return_inverse=True)
     n = np.bincount(inv, minlength=len(days))
-    s_a = np.bincount(inv, weights=((h.observed - h.predicted) ** 2).to_numpy(), minlength=len(days))
     boots = [rng.integers(0, len(days), len(days)) for _ in range(N_BOOT)]
-    rmse = lambda s, b=slice(None): np.sqrt(s[b].sum() / n[b].sum())
+    loss, final = (np.square, np.sqrt) if metric == "rmse" else (np.abs, lambda x: x)
+
+    def daily(model):
+        o = T[model].loc[h.index]
+        return np.bincount(inv, weights=loss((o.observed - o.predicted).to_numpy()), minlength=len(days))
+
+    def score(s, b=slice(None)):
+        return final(s[b].sum() / n[b].sum())
+
+    sums = {m: daily(m) for m in MODELS}
+    resampled = {m: np.array([score(s, b) for b in boots]) for m, s in sums.items()}
     rows = []
-    for m in REFS:
-        o = T[m].loc[h.index]
-        s_b = np.bincount(inv, weights=((o.observed - o.predicted) ** 2).to_numpy(), minlength=len(days))
-        bs = np.array([rmse(s_a, b) - rmse(s_b, b) for b in boots])
-        rows.append(dict(cv_scheme="final_test", model_a="sarima_bilstm", model_b=m, metric="rmse",
-                         n_folds=np.nan, mean_a=rmse(s_a), mean_b=rmse(s_b), mean_diff=rmse(s_a) - rmse(s_b),
+    for a, m in pairs:
+        bs = resampled[a] - resampled[m]
+        rows.append(dict(cv_scheme="final_test", model_a=a, model_b=m, metric=metric,
+                         n_folds=np.nan, mean_a=score(sums[a]), mean_b=score(sums[m]),
+                         mean_diff=score(sums[a]) - score(sums[m]),
                          diff_ci95_low=np.percentile(bs, 2.5), diff_ci95_high=np.percentile(bs, 97.5),
                          folds_a_better=np.nan, p_wilcoxon=np.nan, effect_rank_biserial=np.nan,
-                         p_permutation=np.nan, p_holm=np.nan))
+                         p_permutation=np.nan))
     return pd.DataFrame(rows)
+
+
+def comparisons(results: pd.DataFrame, T, seed=SEED) -> pd.DataFrame:
+    rng = np.random.default_rng(seed)
+    parts = []
+    for metric, pairs in (("rmse", HYBRID_PAIRS), ("rmse", OTHER_PAIRS), ("mae", HYBRID_PAIRS + OTHER_PAIRS)):
+        parts += [fold_comparisons(results, rng, pairs, metric), test_comparisons(T, rng, pairs, metric)]
+    c = pd.concat(parts, ignore_index=True)
+    c.insert(c.columns.get_loc("mean_diff") + 1, "diff_pct_of_b", 100 * c.mean_diff / c.mean_b)
+    c["p_holm"] = np.nan
+    for _, g in c[c.cv_scheme != "final_test"].groupby(["cv_scheme", "metric"]):
+        c.loc[g.index, "p_holm"] = _holm(g.p_wilcoxon)
+    order = {s: i for i, s in enumerate(SCHEMES + ("final_test",))}
+    pair = {p: i for i, p in enumerate(HYBRID_PAIRS + OTHER_PAIRS)}
+    c["_k"] = [(METRICS.index(r.metric), order[r.cv_scheme], pair[(r.model_a, r.model_b)]) for r in c.itertuples()]
+    return c.sort_values("_k").drop(columns="_k").reset_index(drop=True)
 
 
 def ablation(comp: pd.DataFrame) -> pd.DataFrame:
     rows = []
-    for r in comp[comp.model_b.isin(["bilstm", "sarima"])].itertuples():
+    for r in comp[(comp.model_a == "sarima_bilstm") & (comp.metric == "rmse")
+                  & comp.model_b.isin(["bilstm", "sarima"])].itertuples():
         rows.append(dict(axis="component", variant=f"{r.model_b}_only", reference="sarima_bilstm",
                          cv_scheme=r.cv_scheme, rmse_reference=r.mean_a, rmse_variant=r.mean_b,
                          delta_rmse=-r.mean_diff, ci95_low=-r.diff_ci95_high, ci95_high=-r.diff_ci95_low))
@@ -174,10 +202,9 @@ def feature_importance() -> pd.DataFrame | None:
 
 
 def main():
-    rng = np.random.default_rng(SEED)
     results = pd.read_csv(config.GROUP_RESULTS / "results.csv")
     T = _test_predictions()
-    comp = pd.concat([fold_comparisons(results, rng), test_comparisons(T, rng)], ignore_index=True)
+    comp = comparisons(results, T)
     comp.to_csv(config.GROUP_RESULTS / "comparisons.csv", index=False)
     ablation(comp).to_csv(config.GROUP_RESULTS / "ablation.csv", index=False)
     error_analysis(T).to_csv(config.GROUP_RESULTS / "error_analysis.csv", index=False)
