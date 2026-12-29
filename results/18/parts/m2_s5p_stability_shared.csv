@@ -1,0 +1,20 @@
+pair,group,metric,value,n_complete_rows,note
+no2~co,train_fold_0,spearman,0.23555059042033905,1083.0,
+no2~o3,train_fold_0,spearman,-0.10621911318112641,1083.0,
+co~o3,train_fold_0,spearman,0.29238157920936936,1083.0,
+no2~co,train_fold_1,spearman,0.21352124609234796,4501.0,
+no2~o3,train_fold_1,spearman,0.06656622594692455,4501.0,
+co~o3,train_fold_1,spearman,0.3635463649990049,4501.0,
+no2~co,train_fold_2,spearman,0.1386889139063779,8705.0,
+no2~o3,train_fold_2,spearman,0.014454127186563654,8705.0,
+co~o3,train_fold_2,spearman,0.32132810750299035,8705.0,
+no2~co,train_fold_3,spearman,0.13814881116112668,14732.0,
+no2~o3,train_fold_3,spearman,-0.004595058903506419,14732.0,
+co~o3,train_fold_3,spearman,0.3668043476758991,14732.0,
+no2~co,train_fold_4,spearman,0.1267523757772305,20847.0,
+no2~o3,train_fold_4,spearman,-0.006171687855409437,20847.0,
+co~o3,train_fold_4,spearman,0.3386581814276969,20847.0,
+no2~co,all_folds,spearman_spread,0.10879821464310854,,stable
+no2~o3,all_folds,spearman_spread,0.17278533912805094,,not stable
+co~o3,all_folds,spearman_spread,0.07442276846652973,,stable
+all,all_folds,knn_imputation_allowed,0.0,,needs a spread below 0.15 for every pair
