@@ -14,6 +14,7 @@ from _launch import run
 COMMANDS = (
     ("-m", "src.consolidate"),     # results.csv, summary.csv, optimism_gaps.csv, experiments.csv
     ("-m", "src.fold_report"),     # per-fold CIs, station errors and maps
+    ("-m", "src.m2_local_cases"),  # five station-days, three best models
     ("-m", "src.compare"),         # comparisons.csv, ablation.csv, error_analysis.csv, feature_importance.csv
     ("-m", "src.standard_files"),  # Exploratory_*.csv, ranking_stability.csv, consolidated copies, figures
 )

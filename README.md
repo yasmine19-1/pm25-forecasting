@@ -6,7 +6,7 @@ Daily surface PM2.5 forecasting on the Kaggle "Air Quality - Mediterranean Basin
 
 | What you need | Location |
 | --- | --- |
-| Technical report, current version (statistical tests extended) | [PDF](reports/PM25_Part3_Report_Group18.pdf), [Word](reports/PM25_Part3_Report_Group18.docx) |
+| Technical report, current version (statistical tests, preprocessing ablation, importance stability and local cases added) | [PDF](reports/PM25_Part3_Report_Group18.pdf), [Word](reports/PM25_Part3_Report_Group18.docx) |
 | Technical report, Part 2 version | [PDF](reports/PM25_Part2_Report_Group18.pdf), [Word](reports/PM25_Part2_Report_Group18.docx) |
 | Standard CSV files (brief 9.3) | [results/18/](results/18/): `Exploratory_Data.csv`, `Exploratory_temporal.csv`, `results.csv`, `hyperparameters.csv`, `feature_importance.csv`, `comparisons.csv`, `experiments.csv`, `ablation.csv`, `ranking_stability.csv` |
 | Consolidated copies | [results/consolidated/](results/consolidated/) |
@@ -19,8 +19,8 @@ Daily surface PM2.5 forecasting on the Kaggle "Air Quality - Mediterranean Basin
 | `src/config.py`, `src/preprocessing.py`, `src/features.py`, `src/splits.py` | Same names |
 | `src/models.py` (all models) | [`src/registry.py`](src/registry.py) (hybrid, ablations, baselines), with [`src/hybrid.py`](src/hybrid.py), [`src/sarima.py`](src/sarima.py), [`src/baselines.py`](src/baselines.py) |
 | `src/test_evaluation.py` (RMSE, MAE, R², Wilcoxon) | [`src/evaluate.py`](src/evaluate.py) (metrics, bootstrap CIs) and [`src/compare.py`](src/compare.py) (Wilcoxon, Holm, effect sizes) |
-| `src/explainability.py` (permutation importance, stability) | [`src/m3_inputs_check.py`](src/m3_inputs_check.py) (permutation importance), [`src/standard_files.py`](src/standard_files.py) (ranking stability) |
-| `src/ablation.py` | [`src/compare.py`](src/compare.py) (`ablation.csv`), studies in `src/m2_outlier_comparison.py`, `src/m3_inputs_check.py`, `src/m4_training_size.py` |
+| `src/explainability.py` (permutation importance, stability) | [`src/m3_importance.py`](src/m3_importance.py) (permutation importance and its stability), [`src/standard_files.py`](src/standard_files.py) (model-ranking stability), [`src/m2_local_cases.py`](src/m2_local_cases.py) (local cases) |
+| `src/ablation.py` | [`src/compare.py`](src/compare.py) (`ablation.csv`), studies in `src/m2_outlier_comparison.py`, `src/m2_ablation.py`, `src/m3_inputs_check.py`, `src/m4_training_size.py` |
 | `scripts/run_eda.py`, `run_training.py`, `run_evaluation.py`, `run_ablation.py` | [`scripts/`](scripts/) (add `--list` to print the commands without running them) |
 | `folds/folds_*.json` | [`folds/`](folds/) |
 | `results/*.csv` | [`results/18/`](results/18/) (shared dataset; Phase 1 files in `results/`) |
@@ -85,6 +85,9 @@ python -m src.baselines            # training mean and persistence on the three 
 python -m src.final_run --model <model_id>          # CV of one registered model
 python -m src.consolidate          # merge every part into the group's result files
 python -m src.fold_report          # CIs per fold, station errors and maps (spatial CV)
+python -m src.m2_ablation          # missing-value indicators and log target, 3 seeds
+python -m src.m3_importance        # permutation importance on the three schemes, stability
+python -m src.m2_local_cases       # five station-days, three best models
 python -m src.compare              # comparisons.csv, ablation.csv, error_analysis.csv, feature_importance.csv
 python -m src.standard_files       # Exploratory_*.csv, ranking_stability.csv, results/consolidated/
 ```
@@ -97,7 +100,10 @@ python -m src.standard_files       # Exploratory_*.csv, ranking_stability.csv, r
 | `src/final_run.py` | Final CV runs and the one final-test run (`--final-test --unlock final-test`, logged) |
 | `src/consolidate.py` | Writes `results.csv`, `summary.csv`, `optimism_gaps.csv`, `experiments.csv` (`stage` = cv or search; search rows hold the total tuning time) |
 | `src/compare.py` | Paired comparisons of all ten pairs of models on RMSE and MAE (Wilcoxon, Holm over the ten pairs, rank-biserial, bootstrap and permutation), the ablation table, errors by level and season, importance ranking |
-| `src/standard_files.py` | Exploration files of the shared data, model-ranking stability, copies to `results/consolidated/` |
+| `src/m2_ablation.py` | Preprocessing ablation of the frozen hybrid; its rows go into `ablation.csv` |
+| `src/m2_local_cases.py` | Forecasts of the three best models on five station-days chosen by a fixed rule |
+| `src/m3_importance.py` | Permutation importance of the hybrid and the BiLSTM alone, and its stability across folds, schemes and models; goes into `feature_importance.csv` and `ranking_stability.csv` |
+| `src/standard_files.py` | Exploration files of the shared data, model-ranking and importance stability, copies to `results/consolidated/` |
 | `src/fold_report.py` | Writes `fold_metrics_ci.csv` (RMSE, MAE, R² per fold with day-cluster bootstrap CIs) and `station_errors.csv` + `figures/station_rmse_map_<model>.png` (spatial CV) |
 
 Outputs go to `results/<GROUP_CODE>/` (set `GROUP_CODE` in `src/config.py`):

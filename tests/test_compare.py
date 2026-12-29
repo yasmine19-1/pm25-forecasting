@@ -50,3 +50,17 @@ def test_independent_period_difference(metric):
     c = compare.test_comparisons(T, np.random.default_rng(42), [("sarima_bilstm", "sarima")], metric)
     assert c.iloc[0][["mean_a", "mean_b", "mean_diff"]].tolist() == pytest.approx([1, 3, -2])
     assert c.iloc[0].diff_ci95_low == pytest.approx(-2)
+
+
+def test_part_files_reach_the_standard_files():
+    """The rows of every part file must survive a rerun of the scripts."""
+    from src import config
+    keys = ["variant", "cv_scheme"]
+    prep = pd.read_csv(config.GROUP_PARTS / "ablation_m2_preprocessing.csv").set_index(keys)
+    final = pd.read_csv(config.GROUP_RESULTS / "ablation.csv").set_index(keys)
+    assert np.allclose(final.loc[prep.index, "delta_rmse"], prep["delta_rmse"])
+    imp = pd.read_csv(config.GROUP_PARTS / "m3_feature_importance.csv")
+    pd.testing.assert_frame_equal(imp, pd.read_csv(config.GROUP_RESULTS / "feature_importance.csv"))
+    part = pd.read_csv(config.GROUP_PARTS / "m3_ranking_stability_features.csv")
+    rank = pd.read_csv(config.GROUP_RESULTS / "ranking_stability.csv")
+    assert np.allclose(rank[rank.metric.str.startswith("feature_")]["value"], part["value"])

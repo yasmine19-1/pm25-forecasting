@@ -12,7 +12,9 @@ Writes, in results/<GROUP_CODE>/:
                               missingness by month
     ranking_stability.csv     rank of every model by RMSE in each fold and scheme, its mean rank,
                               and the agreement of the rankings (Spearman rho between folds and
-                              between schemes, Kendall's W over folds)
+                              between schemes, Kendall's W over folds); then the stability of
+                              the input importances from src.m3_importance (Spearman rho, top-3
+                              and top-5 Jaccard between folds, schemes and models)
 and copies the nine standard files to results/consolidated/ with a group_code column.
 Also draws figures/robustness_plot.png (RMSE against training-set size) and
 figures/ablation_barplot.png (RMSE change of every ablation variant), the names used in the
@@ -184,13 +186,14 @@ def figures():
     a = pd.read_csv(config.GROUP_RESULTS / "ablation.csv")
     a = a[a.axis != "training_size"].copy()
     names = {"bilstm_only": "Remove SARIMA", "sarima_only": "Remove BiLSTM", "without_clipping": "No predictor clipping",
-             "without_probable_errors": "Drop 35 possible errors", "with_lags_t-1_to_t-3": "Add lagged predictors"}
+             "without_probable_errors": "Drop 35 possible errors", "with_lags_t-1_to_t-3": "Add lagged predictors",
+             "no_indicators": "No missing-value indicators", "log1p_target": "Train on log1p(PM2.5)"}
     where = {"temporal": "temporal CV", "spatial": "spatial CV", "final_test": "independent period",
              "temporal_inner": "inner temporal splits"}
     a = a[a.cv_scheme != "standard"]
     a["label"] = a.variant.map(names) + " (" + a.cv_scheme.map(where) + ")"
     a = a.iloc[::-1]
-    fig, ax = plt.subplots(figsize=(6.4, 3.9), dpi=200)
+    fig, ax = plt.subplots(figsize=(6.4, 4.8), dpi=200)
     y = np.arange(len(a))
     err = np.vstack([a.delta_rmse - a.ci95_low, a.ci95_high - a.delta_rmse])
     ax.barh(y, a.delta_rmse, color=BLUE, height=0.6, edgecolor="white", linewidth=2)
@@ -211,7 +214,8 @@ def main():
     out = config.GROUP_RESULTS
     exploratory_data(dev).to_csv(out / "Exploratory_Data.csv", index=False, encoding="utf-8")
     exploratory_temporal(dev).to_csv(out / "Exploratory_temporal.csv", index=False, encoding="utf-8")
-    rs = ranking_stability()
+    rs = pd.concat([ranking_stability(), pd.read_csv(config.GROUP_PARTS / "m3_ranking_stability_features.csv")],
+                   ignore_index=True)
     rs.to_csv(out / "ranking_stability.csv", index=False, encoding="utf-8")
     cons = config.RESULTS / "consolidated"
     cons.mkdir(exist_ok=True)

@@ -156,7 +156,7 @@ def report(table, stab):
         ax.set_yticks(range(len(order)), order)
         ax.set_title("SARIMA-BiLSTM" if m == "sarima_bilstm" else "BiLSTM alone")
         ax.set_xlabel("RMSE increase when shuffled (ug/m3)")
-    axes[0].legend()
+    axes[0].legend(loc="lower right")
     fig.tight_layout()
     fig.savefig(config.GROUP_FIGURES / "m3_importance_schemes.png", dpi=150)
     plt.close(fig)

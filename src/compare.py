@@ -16,13 +16,15 @@ nothing is refitted and no model is chosen here. Writes, in results/<GROUP_CODE>
                              independent period, CI from resampling whole days (saved
                              predictions, no new run).
     ablation.csv             every ablation variant in one table: components (BiLSTM only,
-                             SARIMA only), outlier treatment, lagged predictors, training size.
+                             SARIMA only), outlier treatment, preprocessing (missing-value
+                             indicators, log target), lagged predictors, training size.
                              delta_rmse = RMSE(variant) - RMSE(reference).
     error_analysis.csv       hybrid errors by observed PM2.5 level (temporal CV and independent
                              period), by season (temporal CV) and the share of squared error
                              due to the worst 1% of rows.
-    feature_importance.csv   permutation importance of the hybrid's inputs (from Member 3's
-                             part file), mean and SD over the temporal folds, with ranks.
+    feature_importance.csv   permutation importance of the inputs of the hybrid and of the BiLSTM
+                             alone on the temporal, spatial and random folds: mean, SD, 95%
+                             bootstrap CI and rank (from src.m3_importance).
 """
 from __future__ import annotations
 
@@ -143,6 +145,9 @@ def ablation(comp: pd.DataFrame) -> pd.DataFrame:
                              rmse_reference=o.loc["with_clipping", "mean"], rmse_variant=o.loc[v, "mean"],
                              delta_rmse=o.loc[v, "delta_vs_with_clipping"], ci95_low=o.loc[v, "delta_ci_lower"],
                              ci95_high=o.loc[v, "delta_ci_upper"]))
+    prep = config.GROUP_PARTS / "ablation_m2_preprocessing.csv"
+    if prep.exists():
+        rows += pd.read_csv(prep).to_dict("records")
     lags = config.GROUP_PARTS / "m3_inputs_lags.csv"
     if lags.exists():
         g = pd.read_csv(lags).groupby("variant").inner_rmse.mean()
@@ -188,17 +193,9 @@ def error_analysis(T) -> pd.DataFrame:
     return out
 
 
-def feature_importance() -> pd.DataFrame | None:
-    f = config.GROUP_PARTS / "m3_inputs_importance.csv"
-    if not f.exists():
-        return None
-    d = pd.read_csv(f)
-    s = d.groupby("input").delta_rmse.agg(mean="mean", sd="std", folds_positive=lambda x: int((x > 0).sum()))
-    s = s.sort_values("mean", ascending=False).reset_index()
-    s.insert(0, "model_id", "sarima_bilstm")
-    s.insert(1, "method", "permutation_temporal_cv")
-    s["rank"] = np.arange(1, len(s) + 1)
-    return s
+def feature_importance() -> pd.DataFrame:
+    """Importance of every input of the hybrid and of the BiLSTM alone, on the three schemes."""
+    return pd.read_csv(config.GROUP_PARTS / "m3_feature_importance.csv")
 
 
 def main():
@@ -208,9 +205,7 @@ def main():
     comp.to_csv(config.GROUP_RESULTS / "comparisons.csv", index=False)
     ablation(comp).to_csv(config.GROUP_RESULTS / "ablation.csv", index=False)
     error_analysis(T).to_csv(config.GROUP_RESULTS / "error_analysis.csv", index=False)
-    fi = feature_importance()
-    if fi is not None:
-        fi.to_csv(config.GROUP_RESULTS / "feature_importance.csv", index=False)
+    feature_importance().to_csv(config.GROUP_RESULTS / "feature_importance.csv", index=False)
     print(comp.round(3).to_string(index=False))
 
 
