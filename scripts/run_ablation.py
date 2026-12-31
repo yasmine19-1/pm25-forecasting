@@ -17,6 +17,7 @@ COMMANDS = (
     ("-m", "src.m4_training_size", "--model", "sarima_bilstm"),
     ("-m", "src.m4_training_size", "--model", "sarima"),
     ("-m", "src.m2_ablation"),                              # missing-value indicators, log target
+    ("-m", "src.m4_feature_ablation"),                      # one input family removed at a time
     ("-m", "src.m3_importance"),                            # importance on the three schemes, stability
     ("-m", "src.compare"),                                  # ablation.csv
 )

@@ -17,6 +17,7 @@ COMMANDS = (
     ("-m", "src.m2_local_cases"),  # five station-days, three best models
     ("-m", "src.compare"),         # comparisons.csv, ablation.csv, error_analysis.csv, feature_importance.csv
     ("-m", "src.standard_files"),  # Exploratory_*.csv, ranking_stability.csv, consolidated copies, figures
+    ("-m", "src.m4_recommendation"),  # comparison table of the five models
 )
 
 if __name__ == "__main__":

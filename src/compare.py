@@ -17,7 +17,8 @@ nothing is refitted and no model is chosen here. Writes, in results/<GROUP_CODE>
                              predictions, no new run).
     ablation.csv             every ablation variant in one table: components (BiLSTM only,
                              SARIMA only), outlier treatment, preprocessing (missing-value
-                             indicators, log target), lagged predictors, training size.
+                             indicators, log target), input families, lagged predictors,
+                             training size.
                              delta_rmse = RMSE(variant) - RMSE(reference).
     error_analysis.csv       hybrid errors by observed PM2.5 level (temporal CV and independent
                              period), by season (temporal CV) and the share of squared error
@@ -145,9 +146,9 @@ def ablation(comp: pd.DataFrame) -> pd.DataFrame:
                              rmse_reference=o.loc["with_clipping", "mean"], rmse_variant=o.loc[v, "mean"],
                              delta_rmse=o.loc[v, "delta_vs_with_clipping"], ci95_low=o.loc[v, "delta_ci_lower"],
                              ci95_high=o.loc[v, "delta_ci_upper"]))
-    prep = config.GROUP_PARTS / "ablation_m2_preprocessing.csv"
-    if prep.exists():
-        rows += pd.read_csv(prep).to_dict("records")
+    for name in ("ablation_m2_preprocessing.csv", "ablation_m4_features.csv"):
+        if (config.GROUP_PARTS / name).exists():
+            rows += pd.read_csv(config.GROUP_PARTS / name).to_dict("records")
     lags = config.GROUP_PARTS / "m3_inputs_lags.csv"
     if lags.exists():
         g = pd.read_csv(lags).groupby("variant").inner_rmse.mean()

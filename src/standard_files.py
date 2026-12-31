@@ -187,13 +187,16 @@ def figures():
     a = a[a.axis != "training_size"].copy()
     names = {"bilstm_only": "Remove SARIMA", "sarima_only": "Remove BiLSTM", "without_clipping": "No predictor clipping",
              "without_probable_errors": "Drop 35 possible errors", "with_lags_t-1_to_t-3": "Add lagged predictors",
-             "no_indicators": "No missing-value indicators", "log1p_target": "Train on log1p(PM2.5)"}
+             "no_indicators": "No missing-value indicators", "log1p_target": "Train on log1p(PM2.5)",
+             "without_aod": "Remove AOD", "without_no2_co_o3": "Remove NO₂, CO, O₃",
+             "without_weather": "Remove weather", "without_calendar": "Remove calendar",
+             "without_past_values": "Remove past values (window)"}
     where = {"temporal": "temporal CV", "spatial": "spatial CV", "final_test": "independent period",
              "temporal_inner": "inner temporal splits"}
     a = a[a.cv_scheme != "standard"]
     a["label"] = a.variant.map(names) + " (" + a.cv_scheme.map(where) + ")"
     a = a.iloc[::-1]
-    fig, ax = plt.subplots(figsize=(6.4, 4.8), dpi=200)
+    fig, ax = plt.subplots(figsize=(6.4, 7.6), dpi=200)
     y = np.arange(len(a))
     err = np.vstack([a.delta_rmse - a.ci95_low, a.ci95_high - a.delta_rmse])
     ax.barh(y, a.delta_rmse, color=BLUE, height=0.6, edgecolor="white", linewidth=2)
