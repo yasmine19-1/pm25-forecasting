@@ -1,0 +1,6 @@
+model,RMSE temporal,RMSE spatial,RMSE random,MAE temporal,RMSE days>25 temporal,RMSE 2025-26 test (saved),optimism gap random-temporal,optimism gap random-spatial,fit time per fold (s),prediction time per fold (s),prediction time per 1000 rows (ms),model size (KB),"RMSE variation across folds (CV, temporal)",folds ranked 1st (of 15),mean rank (15 folds)
+sarima_bilstm,9.33 ± 3.74,8.96 ± 2.37,9.03 ± 2.33,3.53 ± 0.81,52.3 ± 24.3,5.45,-0.3,0.07,10.08,0.136,23.8,685.0,0.401,8,1.53
+bilstm,9.18 ± 3.32,9.03 ± 2.19,9.09 ± 2.12,3.45 ± 0.35,54.0 ± 25.5,5.27,-0.1,0.05,10.59,0.041,6.9,677.0,0.361,7,1.73
+sarima,10.06 ± 4.37,9.37 ± 2.41,9.77 ± 2.44,3.90 ± 1.07,51.9 ± 23.6,6.88,-0.29,0.41,1.62,0.56,96.7,8.4,0.434,0,3.13
+persistence,10.66 ± 4.49,10.59 ± 2.81,10.63 ± 2.59,3.92 ± 0.44,52.9 ± 23.9,6.21,-0.02,0.04,0.0,0.001,0.2,6021.4,0.421,0,4.33
+training_mean,10.31 ± 2.91,10.23 ± 1.92,10.19 ± 2.06,5.06 ± 0.32,57.5 ± 24.8,6.92,-0.12,-0.04,0.0,0.0,0.0,0.1,0.283,0,4.27
